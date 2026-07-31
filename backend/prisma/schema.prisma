@@ -1,0 +1,168 @@
+// Setup
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// Enums
+
+enum Role {
+  ADMIN
+  OWNER
+  STAFF
+}
+
+enum OrderType {
+  DINE_IN
+  TAKE_AWAY
+}
+
+enum OrderStatus {
+  PENDING
+  COMPLETED
+  CANCELLED
+}
+
+enum PaymentMethod {
+  CASH
+  CARD
+  ONLINE
+}
+
+enum PaymentType {
+  FULL
+  PARTIAL
+}
+
+// Core
+
+model Restaurant {
+  id          String   @id @default(uuid())
+  name        String
+  address     String
+  phoneNumber String
+  createdAt   DateTime @default(now())
+  isDeleted   Boolean  @default(false)
+
+  User            User[]
+  Product         Product[]
+  Table           Table[]
+  Order           Order[]
+}
+
+model User {
+  id           String   @id @default(uuid())
+  email        String   @unique
+  fullName     String
+  password     String
+  role         Role     @default(STAFF)
+  restaurantId String?
+  createdAt    DateTime @default(now())
+  isDeleted    Boolean  @default(false)
+
+  Restaurant Restaurant? @relation(fields: [restaurantId], references: [id])
+
+  @@index([restaurantId])
+}
+
+// Menu
+
+model Product {
+  id           String   @id @default(uuid())
+  name         String
+  description  String?
+  price        Float
+  restaurantId String
+  createdAt    DateTime @default(now())
+  isDeleted    Boolean  @default(false)
+
+  Restaurant Restaurant  @relation(fields: [restaurantId], references: [id])
+  OrderItem  OrderItem[]
+
+  @@index([restaurantId])
+}
+
+model Table {
+  id           String   @id @default(uuid())
+  restaurantId String
+  tableNumber  Int
+  createdAt    DateTime @default(now())
+  isDeleted    Boolean  @default(false)
+
+  Restaurant Restaurant @relation(fields: [restaurantId], references: [id])
+  Order      Order[]
+
+  @@unique([restaurantId, tableNumber])
+}
+
+// Orders
+
+model Order {
+  id           String      @id @default(uuid())
+  restaurantId String
+  tableId      String?
+  totalAmount  Float
+  status       OrderStatus @default(PENDING)
+  createdAt    DateTime    @default(now())
+  isDeleted    Boolean     @default(false)
+
+  Restaurant Restaurant  @relation(fields: [restaurantId], references: [id])
+  Table      Table?      @relation(fields: [tableId], references: [id])
+  OrderItem  OrderItem[]
+  Payment    Payment[]
+
+  @@index([restaurantId, status, createdAt])
+  @@index([tableId])
+}
+
+model OrderItem {
+  id        String    @id @default(uuid())
+  orderId   String
+  productId String
+  quantity  Int
+  orderType OrderType @default(DINE_IN)
+  createdAt DateTime  @default(now())
+  isDeleted Boolean   @default(false)
+
+  Order       Order         @relation(fields: [orderId], references: [id])
+  Product     Product       @relation(fields: [productId], references: [id])
+  PaymentItem PaymentItem[]
+
+  @@index([orderId])
+  @@index([productId])
+}
+
+// Payments
+
+model Payment {
+  id            String        @id @default(uuid())
+  orderId       String
+  amount        Float
+  paymentMethod PaymentMethod
+  paymentType   PaymentType   @default(FULL)
+  createdAt     DateTime      @default(now())
+  isDeleted     Boolean       @default(false)
+
+  Order       Order         @relation(fields: [orderId], references: [id])
+  PaymentItem PaymentItem[]
+
+  @@index([orderId])
+}
+
+model PaymentItem {
+  id          String @id @default(uuid())
+  paymentId   String
+  orderItemId String
+  quantity    Int
+  amount      Float
+
+  Payment   Payment   @relation(fields: [paymentId], references: [id])
+  OrderItem OrderItem @relation(fields: [orderItemId], references: [id])
+
+  @@index([paymentId])
+  @@index([orderItemId])
+}
