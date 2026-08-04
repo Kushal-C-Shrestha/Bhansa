@@ -1,28 +1,12 @@
 {
+  "extends": "../tsconfig.base.json",
   "compilerOptions": {
-    "target": "ES2022",
     "module": "NodeNext",
-    "moduleResolution": "NodeNext",
     "rootDir": "./src",
     "outDir": "./dist",
-
-    "strict": true,
-    "noUnusedLocals": true,
-    "noUnusedParameters": true,
-    "noImplicitReturns": true,
-    "noFallthroughCasesInSwitch": true,
-
-    "esModuleInterop": true,
-    "forceConsistentCasingInFileNames": true,
-    "skipLibCheck": true,
-    "resolveJsonModule": true,
-
-    "sourceMap": true,
-
     "paths": {
       "@/*": ["./src/*"]
     },
-
     "types": ["node"]
   },
   "include": ["src/**/*.ts"],
